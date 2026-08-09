@@ -1,5 +1,11 @@
 # End-to-End Restaurant Analytics Platform on Databricks
 
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/pasindudilshan1/restaurant-analytics-databricks)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Project-0A66C2?logo=linkedin)](https://www.linkedin.com/in/pasindu-premarathna-22888b314/details/projects/)
+[![Databricks](https://img.shields.io/badge/Built%20on-Databricks-FF3621?logo=databricks&logoColor=white)](https://www.databricks.com/)
+
+> 🔗 **Project links:** [GitHub repository](https://github.com/pasindudilshan1/restaurant-analytics-databricks) · [LinkedIn project](https://www.linkedin.com/in/pasindu-premarathna-22888b314/details/projects/)
+
 A complete, production-style **data + AI + BI** project built entirely inside the Databricks
 Data Intelligence Platform. It models a large Indian restaurant chain operating across **five
 locations in the UAE** (2 in Abu Dhabi, 2 in Dubai, 1 in Sharjah) with **500 customers**,
