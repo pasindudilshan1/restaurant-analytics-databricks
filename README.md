@@ -11,6 +11,31 @@ and stored on Delta Lake. No Tableau, no Power BI, no glue code for change data 
 
 ---
 
+## Architecture at a glance
+
+![End-to-end project architecture on Databricks](projects/databricks-e2e-project/diagrams/project_architecture.png)
+
+Read the diagram **left → right**. Every table lives inside **one Unity Catalog** on **Delta Lake**
+(the blue band along the bottom), is built by **Spark Declarative Pipelines**, and is queried with
+**Databricks SQL** (the two red bands):
+
+- **Data Ingestion** — two sources feed the lakehouse. `streaming.orders` arrives through
+  **Azure Event Hub** (Kafka surface); the batch entities (`customers`, `restaurants`,
+  `menu_items`, `historical_orders`, `reviews`) live in **Azure SQL Database** and are pulled in by
+  **Lakeflow Connect** with change data capture.
+- **Bronze** — raw landing zone: `01_bronze.orders` (live stream **+** a one-time historical load),
+  `01_bronze.historical_orders`, and `01_bronze.reviews`.
+- **Silver** — the cleaned, typed **star schema**: facts `fact_orders`, `fact_order_items`,
+  `fact_reviews` and dimensions `dim_customer`, `dim_restaurants`, `dim_menu_items`. `fact_reviews`
+  is enriched with **Mosaic AI** sentiment + issue analysis.
+- **Gold** — pre-aggregated, dashboard-ready marts: `d_sales_summary`, `d_customer_360`, and
+  `d_restaurant_reviews`, which power the two AI/BI dashboards on the right.
+
+See the [**Screenshots**](#screenshots) section below for the real Azure resources, Unity Catalog,
+pipelines, and dashboards captured while the platform was running.
+
+---
+
 ## What this project demonstrates
 
 - **Two real data sources**
@@ -31,9 +56,7 @@ and stored on Delta Lake. No Tableau, no Power BI, no glue code for change data 
 
 ---
 
-## Architecture
-
-![Project Architecture](projects/databricks-e2e-project/diagrams/project_architecture.png)
+## Architecture — data flow (text view)
 
 ```text
                  ┌──────────────────────┐        ┌───────────────────────────┐
@@ -131,6 +154,58 @@ Event Hub ingestion  ──▶  Silver transformation  ──▶  Gold transform
 The streaming ingestion can run continuously; the silver and gold transformations run together as a
 daily master job. SDP automatically resolves dependencies, handles retries, checkpointing,
 incremental processing, and CDC/SCD via its `apply_changes` (auto-CDC) flow.
+
+---
+
+## Screenshots
+
+Proof of the platform running end-to-end — full-size images live in the [`Output/`](Output/) folder.
+
+### Azure resources
+
+A single resource group holds the whole footprint — an **Event Hubs namespace**, an **Azure SQL
+server + database**, and the **Azure Databricks** workspace — so everything can be torn down together
+when you're done.
+
+![Azure resource groups](Output/Resource%20groups.png)
+
+![Project resource group contents](Output/resources.png)
+
+### Compute cost control
+
+A custom **minimal compute policy** pins the Lakeflow Connect ingestion-gateway cluster to a single
+worker (instead of auto-scaling to five) to keep the bill low.
+
+![Minimal compute policy](Output/Policy.png)
+
+### Unity Catalog — medallion schemas
+
+The `rg_dbxproject1` catalog with the four medallion schemas: `00_landing`, `01_bronze`,
+`02_silver`, and `03_gold`.
+
+![Unity Catalog with medallion schemas](Output/Catalog.png)
+
+### Pipelines & orchestration
+
+All Jobs & Pipelines — Lakeflow Connect ingestion gateways (continuous), bronze/silver ingestion,
+the silver/gold transformations, and the Event Hub streaming pipeline.
+
+![Jobs and pipelines list](Output/pipelines.png)
+
+The daily master **Workflow** chains streaming ingestion → silver → gold:
+
+![Daily master workflow DAG](Output/final%20pipeline.png)
+
+Run history across the jobs and pipelines:
+
+![Pipeline and job run history](Output/runs.png)
+
+### Chain performance dashboard
+
+Total orders (8.03K), revenue (1.42M), active customers (500), daily sales trend, top-selling items,
+a peak-hour heatmap, and order volume by day of week — all built with Databricks AI/BI.
+
+![Chain performance dashboard](Output/ashboard.png)
 
 ---
 
@@ -241,6 +316,19 @@ table/view/volume/function, governance, lineage, audit) and **Spark Declarative 
 (declarative what-not-how, automatic dependency graphs, streaming tables vs. materialized views,
 append vs. auto-CDC flows, SCD Type 1/2, data-quality expectations, and the cost-model-driven
 incremental vs. full-recompute decision).
+
+---
+
+## Acknowledgements
+
+Big thanks to **[Afaque Ahmad](https://github.com/afaqueahmad7117)** — this project is built by
+following his excellent end-to-end Databricks walkthrough:
+
+- 📺 YouTube: <https://www.youtube.com/watch?v=vy4G86q1rQY>
+- 💻 Original repository: <https://github.com/afaqueahmad7117/databricks-masterclass>
+
+Please check out his channel and repo, and give them a star ⭐ — the architecture, concepts, and
+teaching here are all thanks to his work.
 
 ---
 
